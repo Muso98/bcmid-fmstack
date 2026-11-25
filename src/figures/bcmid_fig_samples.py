@@ -1,10 +1,11 @@
 """Fig 7: example BCMID cases (one per class); Fig 8: acquisition-era confounder analysis."""
+import os as _os; ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))); SRC = lambda p: _os.path.join(ROOT, "src", p); WORK = _os.environ.get("BCMID_WORK", _os.path.join(ROOT, "work"))  # paths
 import numpy as np, pandas as pd, matplotlib, os
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from PIL import Image
 from sklearn.metrics import roc_auc_score
-S = "/mnt/user-data/uploads/bcmid_upload/samples"; OUT = "/home/claude/figures"
+S = WORK + "/samples"; OUT = _os.path.join(ROOT, "results", "figures")
 BLUE, ORANGE, AQUA, GREY, INK, INK2, GRID = "#2a78d6", "#eb6834", "#1baf7a", "#8a8984", "#0b0b0b", "#52514e", "#e6e5e1"
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "savefig.dpi": 300, "savefig.bbox": "tight",
                      "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": INK2, "xtick.color": INK2, "ytick.color": INK2})
@@ -28,10 +29,10 @@ for r, (lab, cid, side) in enumerate(rows):
 save(fig, "fig7_examples")
 
 # ---- Fig 8: era confounder
-c = pd.read_csv("/tmp/res/case_meta.csv", dtype={"case_id": str}).set_index("case_id")
-cs = pd.read_csv(os.environ.get("BCMID_RES","/tmp/res") + "/fm/cases.csv", dtype=str).set_index("case_id")
+c = pd.read_csv(WORK + "/res/case_meta.csv", dtype={"case_id": str}).set_index("case_id")
+cs = pd.read_csv(os.environ.get("BCMID_RES",WORK + "/res") + "/fm/cases.csv", dtype=str).set_index("case_id")
 c["y"] = cs.birads.map({"1": 0, "2": 0, "0": 1, "3": 1, "4": 2, "5": 2, "6": 2}).astype(int)
-o = pd.read_csv(os.environ.get("BCMID_RES","/tmp/res") + "/fm/oof_late_fm_mg+us_concat_nouman.csv", dtype={"case_id": str}).groupby("case_id")[["p0", "p1", "p2"]].mean()
+o = pd.read_csv(os.environ.get("BCMID_RES",WORK + "/res") + "/fm/oof_late_fm_mg+us_concat_nouman.csv", dtype={"case_id": str}).groupby("case_id")[["p0", "p1", "p2"]].mean()
 c = c.join(o)
 fig, ax = plt.subplots(1, 2, figsize=(7.2, 3.0), gridspec_kw=dict(width_ratios=[1.3, 1]))
 bins = [(2006, 2014), (2015, 2017), (2018, 2020), (2021, 2023)]

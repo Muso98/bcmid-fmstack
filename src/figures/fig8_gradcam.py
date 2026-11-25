@@ -1,6 +1,7 @@
+import os as _os; ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))); SRC = lambda p: _os.path.join(ROOT, "src", p); WORK = _os.environ.get("BCMID_WORK", _os.path.join(ROOT, "work"))  # paths
 import cv2, numpy as np, matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
-exec(open("/home/claude/bcmid_figures_v3.py").read().split("P = {k:")[0])
-G = "/tmp/gc/gradcam/"
+exec(open(SRC("figures/bcmid_figures_v3.py")).read().split("P = {k:")[0])
+G = WORK + "/gc/gradcam/"
 rows = [("2829y16", ["L_CC_1", "L_MLO_1", "US_L_1"], "BI-RADS 5 · FM-Stack p(positive) = 0.96\nMG 0.81 · US 0.85",
          "Report: de novo left upper-outer\nspiculated mass (US 35 × 17 mm).\nMaps fall on the mass in both views\nand on the US lesion."),
         ("1019y18", ["L_CC_1", "L_MLO_2", "US_L_1"], "BI-RADS 5 · FM-Stack p(positive) = 0.99\nMG 0.90 · US 0.85",

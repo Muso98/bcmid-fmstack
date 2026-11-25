@@ -1,8 +1,9 @@
+import os as _os; ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))); SRC = lambda p: _os.path.join(ROOT, "src", p); WORK = _os.environ.get("BCMID_WORK", _os.path.join(ROOT, "work"))  # paths
 import warnings; warnings.filterwarnings("ignore")
 import pickle, itertools, numpy as np, pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score, balanced_accuracy_score
-B = {n: pickle.load(open(f"/tmp/cache5/{n}.pkl", "rb")) for n in ["mc","mc_tiles","mc_all","dino_mg","bmc_mg","sig","sig_tta","dino_us","bmc_us"]}
+B = {n: pickle.load(open(f"{WORK}/cache5/{n}.pkl", "rb")) for n in ["mc","mc_tiles","mc_all","dino_mg","bmc_mg","sig","sig_tta","dino_us","bmc_us"]}
 y = B["mc"]["y"]
 def macro(y, P): return np.mean([roc_auc_score(y == k, P[:, k]) for k in range(3)])
 def stack(names, C=1.0):
@@ -28,4 +29,4 @@ for k, ns in combos.items():
     for C in (1.0, 0.1):
         P = stack(ns, C); R[(k, C)] = P
         print(f"{k:28s} C={C:<4} macro {macro(y,P):.3f}  per-class {[round(roc_auc_score(y==j,P[:,j]),3) for j in range(3)]}  bal {balanced_accuracy_score(y,P.argmax(1)):.3f}", flush=True)
-pickle.dump(R, open("/tmp/cache5/combos.pkl", "wb"))
+pickle.dump(R, open(WORK + "/cache5/combos.pkl", "wb"))

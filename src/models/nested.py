@@ -1,6 +1,7 @@
+import os as _os; ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))); SRC = lambda p: _os.path.join(ROOT, "src", p); WORK = _os.environ.get("BCMID_WORK", _os.path.join(ROOT, "work"))  # paths
 import warnings; warnings.filterwarnings("ignore")
-import os; os.environ["TXT"]="/tmp/txtb"; os.environ["MC_POOL"]="eos"
-src=open("/home/claude/bcmid_concepts.py").read().split("res = {}")[0]
+import os; os.environ["TXT"]=WORK + "/txtb"; os.environ["MC_POOL"]="eos"
+src=open(SRC("models/bcmid_concepts.py")).read().split("res = {}")[0]
 exec(src)
 from sklearn.utils import resample
 def cv_nested(X, Cs, seeds=(0,1,2)):
@@ -28,6 +29,6 @@ for n,X in feats.items():
     P,ch=cv_nested(X,Cs); lo,hi=ci(P)
     from sklearn.metrics import balanced_accuracy_score
     out.append(dict(model=n,dim=X.shape[1],macro=macro(y,P),lo=lo,hi=hi,auc_pos=roc_auc_score(y==2,P[:,2]),bal_acc=balanced_accuracy_score(y,P.argmax(1)),C_mode=max(set(ch),key=ch.count)))
-    pd.DataFrame(dict(case_id=cs.case_id,y=y,p0=P[:,0],p1=P[:,1],p2=P[:,2])).to_csv(f"/tmp/res3/oof_lr_{n}.csv",index=False)
+    pd.DataFrame(dict(case_id=cs.case_id,y=y,p0=P[:,0],p1=P[:,1],p2=P[:,2])).to_csv(f"{WORK}/res3/oof_lr_{n}.csv",index=False)
     print(out[-1],flush=True)
-pd.DataFrame(out).to_csv("/tmp/res3/table_lr_nested.csv",index=False)
+pd.DataFrame(out).to_csv(WORK + "/res3/table_lr_nested.csv",index=False)

@@ -1,8 +1,9 @@
-"""Final statistics on the unified OOF set (/tmp/final/*.csv): metrics + CI, paired tests (Holm), subgroups, calibration, decision curve."""
+"""Final statistics on the unified OOF set (<work>/final/*.csv): metrics + CI, paired tests (Holm), subgroups, calibration, decision curve."""
+import os as _os; ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))); SRC = lambda p: _os.path.join(ROOT, "src", p); WORK = _os.environ.get("BCMID_WORK", _os.path.join(ROOT, "work"))  # paths
 import warnings; warnings.filterwarnings("ignore")
 import json, numpy as np, pandas as pd, scipy.stats as st
 from sklearn.metrics import roc_auc_score, balanced_accuracy_score, recall_score, f1_score
-F, OUT = "/tmp/final", "/tmp/final/stats"; import os; os.makedirs(OUT, exist_ok=True)
+F, OUT = WORK + "/final", WORK + "/final/stats"; import os; os.makedirs(OUT, exist_ok=True)
 NAMES = {"cnn_mg": "CNN · MG", "cnn_us": "CNN · US", "cnn_mean": "CNN · MG+US (mean)", "cnn_concat": "CNN · MG+US (concat)",
          "mlp_mg": "FM-MLP · MG", "mlp_us": "FM-MLP · US", "mlp_mean": "FM-MLP · MG+US (mean)", "mlp_concat": "FM-MLP · MG+US (concat)",
          "lr_mc": "FM-LR · MG (Mammo-CLIP)", "lr_dino_mg": "FM-LR · MG (DINOv2)", "lr_sig": "FM-LR · US (MedSigLIP)",
@@ -64,7 +65,7 @@ for col in ("p", "delong_pos"):                                # Holm within the
 C.to_csv(f"{OUT}/table_comparisons.csv", index=False); print(); print(C.round(4).to_string(index=False))
 
 # ---------------- subgroups
-meta = pd.read_csv("/tmp/res/case_meta.csv", dtype={"case_id": str}).set_index("case_id").loc[cid]
+meta = pd.read_csv(WORK + "/res/case_meta.csv", dtype={"case_id": str}).set_index("case_id").loc[cid]
 subs = {"All": np.ones(len(y), bool), "Scanner A": meta.scB.values == 0, "Acquired ≤2020": meta.year.values <= 2020,
         "Scanner A & ≤2020": (meta.scB.values == 0) & (meta.year.values <= 2020)}
 sg = []

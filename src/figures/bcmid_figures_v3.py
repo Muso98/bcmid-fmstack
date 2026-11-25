@@ -1,9 +1,10 @@
-"""Figures for the final (stacking) version. Inputs: /tmp/final/*.csv and /tmp/final/stats/*. Outputs: figures_v3/*.png|pdf"""
+"""Figures for the final (stacking) version. Inputs: <work>/final/*.csv and <work>/final/stats/*. Outputs: figures_v3/*.png|pdf"""
+import os as _os; ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))); SRC = lambda p: _os.path.join(ROOT, "src", p); WORK = _os.environ.get("BCMID_WORK", _os.path.join(ROOT, "work"))  # paths
 import json, os, numpy as np, pandas as pd, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.metrics import roc_curve, confusion_matrix
-F, S, OUT = "/tmp/final", "/tmp/final/stats", "/home/claude/figures_v3"; os.makedirs(OUT, exist_ok=True)
+F, S, OUT = WORK + "/final", WORK + "/final/stats", _os.path.join(ROOT, "results", "figures"); os.makedirs(OUT, exist_ok=True)
 BLUE, ORANGE, AQUA, GREY, INK, INK2, GRID = "#2a78d6", "#eb6834", "#1baf7a", "#8a8984", "#0b0b0b", "#52514e", "#e6e5e1"
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "axes.edgecolor": INK2, "axes.labelcolor": INK,
                      "xtick.color": INK2, "ytick.color": INK2, "axes.spines.top": False, "axes.spines.right": False,

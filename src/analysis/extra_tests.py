@@ -1,5 +1,6 @@
-exec(open("/home/claude/bcmid_final_stats.py").read().split("rows = []")[0])
-meta = pd.read_csv("/tmp/res/case_meta.csv", dtype={"case_id": str}).set_index("case_id").loc[cid]
+import os as _os; ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))); SRC = lambda p: _os.path.join(ROOT, "src", p); WORK = _os.environ.get("BCMID_WORK", _os.path.join(ROOT, "work"))  # paths
+exec(open(SRC("analysis/bcmid_final_stats.py")).read().split("rows = []")[0])
+meta = pd.read_csv(WORK + "/res/case_meta.csv", dtype={"case_id": str}).set_index("case_id").loc[cid]
 h = (meta.scB.values == 0) & (meta.year.values <= 2020); hi_ = np.where(h)[0]
 gh = groups[h]; ugh = np.unique(gh); r = np.random.default_rng(1)
 BH = [np.concatenate([hi_[gh == g] for g in r.choice(ugh, len(ugh))]) for _ in range(2000)]

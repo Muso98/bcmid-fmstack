@@ -1,6 +1,7 @@
+import os as _os; ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))); SRC = lambda p: _os.path.join(ROOT, "src", p); WORK = _os.environ.get("BCMID_WORK", _os.path.join(ROOT, "work"))  # paths
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
-exec(open("/home/claude/bcmid_figures_v3.py").read().split("P = {k:")[0])
+exec(open(SRC("figures/bcmid_figures_v3.py")).read().split("P = {k:")[0])
 fig, ax = plt.subplots(figsize=(9.5, 4.6)); ax.set_xlim(0, 100); ax.set_ylim(0, 50); ax.axis("off")
 def box(x, y, w, h, t, fc="#ffffff"):
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.3,rounding_size=1", fc=fc, ec=INK2, lw=1)); ax.text(x + w / 2, y + h / 2, t, ha="center", va="center", fontsize=7.6)

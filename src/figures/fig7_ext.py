@@ -1,7 +1,8 @@
+import os as _os; ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))); SRC = lambda p: _os.path.join(ROOT, "src", p); WORK = _os.environ.get("BCMID_WORK", _os.path.join(ROOT, "work"))  # paths
 import numpy as np, pandas as pd, matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
-exec(open("/home/claude/bcmid_figures_v3.py").read().split("P = {k:")[0])
-T = pd.read_csv("/tmp/final/stats/table_metrics.csv").set_index("key")
-K = pd.read_csv("/tmp/final/stats/table_external_kau_v3.csv"); B = pd.read_csv("/tmp/final/stats/table_external_bus_v3.csv")
+exec(open(SRC("figures/bcmid_figures_v3.py")).read().split("P = {k:")[0])
+T = pd.read_csv(WORK + "/final/stats/table_metrics.csv").set_index("key")
+K = pd.read_csv(WORK + "/final/stats/table_external_kau_v3.csv"); B = pd.read_csv(WORK + "/final/stats/table_external_bus_v3.csv")
 k = K[K.model.str.startswith("Mammo-CLIP (")].set_index("align"); b = B.set_index("align")
 panels = [("a  Mammography branch → KAU-BCMD (n = 512)", [("Internal, BCMID (out-of-fold)", T.loc["lr_mc", ["macro_auroc", "macro_lo", "macro_hi"]].values, BLUE),
            ("External, no adaptation", k.loc[False, ["macro", "lo", "hi"]].values, ORANGE), ("External, label-free alignment", k.loc[True, ["macro", "lo", "hi"]].values, AQUA)], 0.904),
