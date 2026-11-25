@@ -54,8 +54,8 @@ src/analysis/
   bcmid_final_stats.py           metrics, cluster-bootstrap CIs, paired tests + Holm, DeLong, subgroups,
                                  missing modality, calibration, decision curves
   kau_ext3.py, bus_ext3.py       external per-modality validation (raw and label-free alignment)
-src/figures/                     Figures 1–7 and S1
-notebooks/                       Kaggle notebooks used for GPU steps (T4)
+src/figures/                     Figures 1–8 and S1–S4 (bcmid_gradcam.py: Grad-CAM maps, Figure 8)
+notebooks/                       Kaggle notebooks used for GPU steps (T4), incl. bcmid_gradcam.ipynb
 results/                         OOF predictions and all tables reported in the paper
 ```
 
@@ -69,9 +69,10 @@ results/                         OOF predictions and all tables reported in the 
    and `bcmid_baseline.py --stage fuse --emb_source fm …` for the MLP heads.
 4. **Statistics and figures.** `src/analysis/make_final_oof.py`, `bcmid_final_stats.py`, then the scripts in `src/figures/`.
 
-Scripts were written for the original run and use absolute working directories
-(`/tmp/tok` embeddings, `/tmp/cache5` base-learner caches, `/tmp/final` OOF predictions, `/tmp/ext` external embeddings).
-Edit these paths at the top of each script, or create the same directories.
+**Paths.** All intermediate files (embeddings, base-learner caches, OOF predictions, external embeddings) go to a
+working directory: `work/` in the repository root by default, or the folder given in the environment variable
+`BCMID_WORK`. Sub-folders: `tok` (BCMID embeddings), `cache5` (base-learner caches), `final` (OOF predictions and
+statistics), `ext` (external embeddings), `gc/gradcam` (Grad-CAM output). Figures are written to `results/figures/`.
 
 ## Evaluation protocol
 
