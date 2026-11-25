@@ -34,7 +34,7 @@ Location = section of the manuscript. **Gap** = item to complete before submissi
 | 28 | Metrics, clinical relevance, comparison with published models | Yes | 2.6; Table 1 incl. Nouman & Haraguchi [8] |
 | 29 | Uncertainty, significance tests, statistical software | Yes | 2.7; 2.10 (add scikit-learn/SciPy versions) |
 | 30 | Robustness / sensitivity analysis | Yes | 3.4 (confounder subsets), 3.5 (missing modality), 3.8 (seed variance, ablations) |
-| 31 | Explainability / interpretability | Partly | Per-class modality analysis (3.3), meta-learner weights (2.4); concept scores (3.8); no saliency maps |
+| 31 | Explainability / interpretability | Yes | Per-class modality analysis (3.3); Grad-CAM of out-of-fold base learners checked against report locations (3.10, Figure 8); concept scores (3.8) |
 | 32 | Internal performance, consistency with training | Yes | 3.1; inner-validation vs test reported in logs |
 | 33 | External testing or justification | Yes | 2.9, 3.7 (per-modality; paired external data unavailable) |
 | 34 | Trial registration | NA | Retrospective study |
