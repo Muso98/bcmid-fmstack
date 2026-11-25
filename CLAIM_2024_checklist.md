@@ -38,11 +38,11 @@ Location = section of the manuscript. **Gap** = item to complete before submissi
 | 32 | Internal performance, consistency with training | Yes | 3.1; inner-validation vs test reported in logs |
 | 33 | External testing or justification | Yes | 2.9, 3.7 (per-modality; paired external data unavailable) |
 | 34 | Trial registration | NA | Retrospective study |
-| 35 | Numbers included/excluded at each step, flowchart | Partly | 2.1; **Gap:** add a small flow diagram (332 cases → 951 MG / 1049 US images; external 512 / 1064) |
+| 35 | Numbers included/excluded at each step, flowchart | Yes | 2.1; Figure S4 (data flow) |
 | 36 | Demographics per partition, bias sources | Partly | Age range 26–82 only; per-case age not provided (stated, 2.1); acquisition/year bias in 3.4 |
 | 37 | Performance across partitions and subgroups | Yes | 3.1, 3.4, 3.7 |
 | 38 | Accuracy with CIs, calibration, subgroups, imbalance | Yes | Table 1, 3.6, Figure 5; class-balanced losses (2.4, 2.5) |
-| 39 | Analysis of errors, misclassified examples | Partly | Figure 6a confusion matrix; **Gap:** add 2–3 misclassified example cases to Figure S1 |
+| 39 | Analysis of errors, misclassified examples | Yes | Figure 6a confusion matrix; 3.9 accuracy per BI-RADS; Figure S3 misclassified cases with reports |
 | 40 | Limitations | Yes | 4. Discussion |
 | 41 | Implications for practice, next steps | Yes | 4. Discussion; 5. Conclusions |
 | 42 | Full protocol / technical details | Yes | GitHub repository |
