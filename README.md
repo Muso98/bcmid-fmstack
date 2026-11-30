@@ -1,21 +1,110 @@
-# Frozen foundation models with simple fusion for paired mammography–ultrasound BI-RADS triage (BCMID)
+# FM-Stack: Frozen Foundation Models for Paired Mammography + Ultrasound BI-RADS Triage
 
-Code, fold assignments and out-of-fold predictions for the manuscript
-*"Frozen Foundation Models with Simple Fusion for Paired Mammography–Ultrasound BI-RADS Triage: Modality Complementarity, Confounding and External Validity"* (submitted).
+[![Python](https://img.shields.io/badge/python-%E2%89%A53.10-blue)](requirements.txt)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Dataset: BCMID](https://img.shields.io/badge/data-BCMID%20v3-orange)](https://doi.org/10.5281/zenodo.19402690)
+[![CLAIM 2024](https://img.shields.io/badge/reporting-CLAIM%202024-lightgrey)](CLAIM_2024_checklist.md)
 
-**Task.** Three management classes from paired MG + US examinations of the public BCMID dataset
-(332 cases, 323 women): routine (BI-RADS 1–2), indeterminate (BI-RADS 0, 3), positive (BI-RADS 4–6).
+Code, patient-level splits and out-of-fold predictions for the manuscript
 
-**Main result (internal, patient-grouped nested 5-fold CV × 3 seeds, pooled out-of-fold):**
+> **Frozen Foundation Models with Simple Fusion for Paired Mammography–Ultrasound BI-RADS Triage:
+> Modality Complementarity, Confounding and External Validity** (under review).
 
-| Model | Macro AUROC (95% CI) |
-|---|---|
-| CNN fusion (EfficientNet-B2 MG + ConvNeXt-T US, fine-tuned) | 0.704 (0.649–0.755) |
-| Nouman & Haraguchi 2026 (LoRA FMs, reported) | 0.759 |
-| Frozen FMs, logistic regression, early fusion | 0.834 (0.786–0.879) |
-| **FM-Stack: frozen FMs, class-wise late fusion** | **0.852 (0.809–0.890)** |
+Every number in the paper can be recomputed on a laptop from the files in this repository
+([Quick start](#quick-start), ~4 min on CPU). No images are redistributed.
 
-Full tables: `results/tables/`. Per-case predictions of every model: `results/oof/`.
+![Pipeline](results/figures/fig1_pipeline.png)
+
+## Highlights
+
+- **Task.** Three-class triage of paired mammography (MG) + ultrasound (US) examinations from the public
+  BCMID dataset (332 cases, 323 women): *routine* (BI-RADS 1–2), *indeterminate* (BI-RADS 0, 3) and
+  *positive* (BI-RADS 4–6).
+- **Method.** Two frozen domain-specific foundation models — **Mammo-CLIP** (MG) and **MedSigLIP** (US) — with a
+  logistic regression per modality, combined by a **class-wise stacking meta-learner (FM-Stack)**. No
+  fine-tuning; a missing modality falls back to the remaining branch unchanged.
+- **Result.** Macro AUROC **0.852** (95% CI 0.809–0.890), positive-class AUROC **0.921**, well calibrated
+  (ECE 0.049) — +0.15 over fine-tuned CNN fusion and +0.06 over the best single modality.
+- **Honest reporting.** Late vs. early fusion is *not* significantly different; an acquisition-year confounder,
+  external per-modality validation, Grad-CAM shortcut cues and all negative ablations are reported.
+
+## Results
+
+Patient-grouped nested 5-fold CV × 3 seeds; out-of-fold probabilities pooled per case; 95% CIs from a
+patient-cluster bootstrap (B = 2000).
+
+| Model | Macro AUROC (95% CI) | Routine | Indeterminate | Positive |
+|---|---|---|---|---|
+| CNN fusion (EfficientNet-B2 MG + ConvNeXt-T US, fine-tuned) | 0.704 (0.649–0.755) | 0.717 | 0.575 | 0.819 |
+| FM-LR · MG only (Mammo-CLIP) | 0.746 (0.696–0.794) | 0.734 | 0.602 | 0.901 |
+| FM-LR · US only (MedSigLIP) | 0.789 (0.738–0.835) | 0.791 | 0.781 | 0.797 |
+| FM-MLP · MG+US (concat) | 0.830 (0.786–0.873) | 0.817 | 0.768 | 0.905 |
+| FM-LR · MG+US (early fusion) | 0.834 (0.786–0.879) | 0.829 | 0.770 | 0.902 |
+| **FM-Stack · MG+US (proposed)** | **0.852 (0.809–0.890)** | **0.850** | **0.783** | **0.921** |
+| FM-Stack+ · adds DINOv2 MG encoder | 0.862 (0.823–0.899) | 0.861 | 0.777 | 0.947 |
+
+**Paired comparisons (FM-Stack − other, Holm-adjusted):** vs. CNN fusion +0.148 (p = 0.004);
+vs. US only +0.062 (p = 0.004); vs. MG only +0.106 (p = 0.004); vs. early fusion +0.018 (p = 0.45, n.s.).
+
+**Modality complementarity.** MG is strong for *positive* (0.901) but weak for *indeterminate* (0.602);
+US is the reverse (0.781 for indeterminate). Fusion keeps the best of both.
+
+**Missing modality.** FM-Stack falls back to MG only 0.746 / US only 0.789 with no retraining.
+
+**Confounding.** Examination year alone predicts the label with AUROC 0.649. In the homogeneous subset
+(scanner A, acquired ≤ 2020, n = 270) FM-Stack reaches 0.797 vs. 0.646 for CNN fusion — the ranking holds.
+
+**External validation (per modality).**
+
+| Branch | External set | No adaptation | Label-free alignment | Within-dataset probe |
+|---|---|---|---|---|
+| MG (Mammo-CLIP) | KAU-BCMD (512 women) | 0.586 | 0.712 | 0.904 |
+| US (MedSigLIP) | BUS-BRA (1064 cases) | 0.568 | 0.562 | 0.710 |
+
+<p align="center">
+  <img src="results/figures/fig2_overall.png" width="49%">
+  <img src="results/figures/fig3_complementarity.png" width="49%">
+</p>
+
+**Interpretation, not detection.** Grad-CAM maps of the out-of-fold base models often fall on the reported
+lesion, but radiopaque skin and scar markers can also attract the MG model (a possible shortcut).
+The models are trained with case-level labels only and do not localise lesions.
+
+![Grad-CAM](results/figures/fig8_gradcam.png)
+
+## Quick start
+
+Recompute every metric, confidence interval, paired test, subgroup, calibration and decision-curve result
+from the stored out-of-fold predictions (CPU only, no images needed):
+
+```bash
+git clone https://github.com/Muso98/bcmid-fmstack.git
+cd bcmid-fmstack
+pip install numpy pandas scipy scikit-learn matplotlib
+
+mkdir -p work/final && cp results/oof/*.csv work/final/
+python src/analysis/bcmid_final_stats.py          # -> work/final/stats/  (~4 min)
+python src/figures/bcmid_figures_v3.py            # -> results/figures/   (Figures 2–6)
+```
+
+The output tables are identical to `results/tables/`.
+
+## Full reproduction
+
+| Step | Hardware | What to run |
+|---|---|---|
+| 1. Frozen embeddings | GPU (Kaggle T4) | `notebooks/bcmid_tokens_v3.ipynb` — Mammo-CLIP + MedSigLIP per-image embeddings |
+| 2. CNN baselines | GPU, ~4–5 h | `notebooks/bcmid_cnn_v3.ipynb` |
+| 3. Base learners + FM-Stack | CPU | `src/models/base_cache.py <mc\|sig\|dino_mg>`, then `src/models/stack_combo.py`, `src/models/nested.py` |
+| 4. Collect predictions | CPU | `src/analysis/make_final_oof.py` |
+| 5. Statistics and figures | CPU | `src/analysis/bcmid_final_stats.py`, scripts in `src/figures/` |
+| Optional | GPU | ablations `bcmid_extra_v5.ipynb`, `bcmid_text_v4b.ipynb`; external sets `bcmid_external.ipynb`, `bcmid_kau_dino.ipynb`; Grad-CAM `bcmid_gradcam.ipynb` |
+
+MedSigLIP is gated on Hugging Face: accept its licence and add your token as the Kaggle secret `HF_TOKEN`.
+
+**Paths.** Intermediate files go to `work/` in the repository root, or to the folder given in the environment
+variable `BCMID_WORK`: `tok/` (BCMID embeddings), `cache5/` (base-learner caches), `final/` (OOF predictions and
+statistics), `ext/` (external embeddings), `gc/gradcam/` (Grad-CAM maps).
 
 ## Data
 
@@ -25,71 +114,61 @@ Full tables: `results/tables/`. Per-case predictions of every model: `results/oo
 | KAU-BCMD | external test, MG branch | https://www.kaggle.com/datasets/asmaasaad/king-abdulaziz-university-mammogram-dataset |
 | BUS-BRA | external test, US branch | https://doi.org/10.5281/zenodo.8231412 |
 
-No images are redistributed here.
-
-**Patient identity.** Cases sharing the patient number before `y` (leading zeros removed) belong to one patient,
-e.g. `1000y16` and `1000y17`. This gives 323 patients; every split is patient-disjoint
-(`splits/cases_patients_labels.csv`).
+**Patient identity.** Cases sharing the patient number before `y` (leading zeros removed) belong to one woman,
+e.g. `1000y16` and `1000y17`. This gives 323 patients; every split is patient-disjoint.
 
 ## Repository layout
 
 ```
 splits/
-  cases_patients_labels.csv      case_id, patient_id, BI-RADS, 3-class label
-  folds_seed_fold_role.csv       seed (0–2) × outer fold (0–4) × role (train / inner_val / test)
-src/features/                    frozen-encoder embedding extraction (run on GPU)
-  bcmid_fm.py                    preprocessing (MG polarity, Otsu crop, flip; US padding), Mammo-CLIP + MedSigLIP embeddings
-  bcmid_extra.py                 DINOv2-L, BiomedCLIP, MG zoom tiles, US flip-TTA (ablations)
-  bcmid_external.py              KAU-BCMD (Mammo-CLIP) and BUS-BRA (MedSigLIP) embeddings
-  bcmid_kau_dino.py              KAU-BCMD DINOv2 embeddings
-  bcmid_text.py                  BI-RADS-lexicon prompt embeddings (concept-bottleneck ablation)
-src/models/
-  bcmid_baseline.py              case loading, patient grouping, splits, CNN baselines, MLP fusion head
-  base_cache.py                  nested base learners (LR per modality/encoder) + inner OOF for stacking
-  stack_combo.py                 FM-Stack meta-learner and encoder combinations
-  nested.py                      nested LR early fusion and concept-bottleneck models
-  bcmid_xattn.py                 token-level heads (ABMIL, cross-attention) — negative ablation
-src/analysis/
-  make_final_oof.py              collects all OOF predictions into results/oof
-  bcmid_final_stats.py           metrics, cluster-bootstrap CIs, paired tests + Holm, DeLong, subgroups,
-                                 missing modality, calibration, decision curves
-  kau_ext3.py, bus_ext3.py       external per-modality validation (raw and label-free alignment)
-src/figures/                     Figures 1–8 and S1–S4 (bcmid_gradcam.py: Grad-CAM maps, Figure 8)
-notebooks/                       Kaggle notebooks used for GPU steps (T4), incl. bcmid_gradcam.ipynb
-results/                         OOF predictions and all tables reported in the paper
+  cases_patients_labels.csv   case_id, patient_id, BI-RADS, 3-class label
+  case_meta.csv               case_id, mammography system (scB), acquisition year, post-treatment flag
+  folds_seed_fold_role.csv    seed (0–2) × outer fold (0–4) × role (train / inner_val / test)
+src/
+  features/   frozen-encoder embedding extraction (GPU)
+  models/     base learners, FM-Stack meta-learner, early-fusion / MLP / CNN baselines, ablations
+  analysis/   OOF collection, statistics (bootstrap, Holm, DeLong), external validation
+  figures/    Figures 1–8 and S1–S4, Grad-CAM
+notebooks/    Kaggle notebooks for the GPU steps
+results/
+  oof/        per-case out-of-fold probabilities of every model
+  tables/     all tables reported in the paper
+  figures/    all figures
+CLAIM_2024_checklist.md       reporting checklist
 ```
-
-## Reproducing
-
-1. **Embeddings (GPU, Kaggle T4).** Run `notebooks/bcmid_tokens_v3.ipynb` (Mammo-CLIP + MedSigLIP per-image embeddings).
-   MedSigLIP is gated on Hugging Face: add your token as the Kaggle secret `HF_TOKEN`.
-   Optional ablations: `bcmid_extra_v5.ipynb`, `bcmid_text_v4b.ipynb`; external sets: `bcmid_external.ipynb`, `bcmid_kau_dino.ipynb`.
-2. **CNN baselines (GPU).** `notebooks/bcmid_cnn_v3.ipynb` (~4–5 h on a T4).
-3. **Classifiers and stacking (CPU).** `src/models/base_cache.py <base>` for `mc`, `sig`, `dino_mg`, …; then `stack_combo.py`, `nested.py`,
-   and `bcmid_baseline.py --stage fuse --emb_source fm …` for the MLP heads.
-4. **Statistics and figures.** `src/analysis/make_final_oof.py`, `bcmid_final_stats.py`, then the scripts in `src/figures/`.
-
-**Paths.** All intermediate files (embeddings, base-learner caches, OOF predictions, external embeddings) go to a
-working directory: `work/` in the repository root by default, or the folder given in the environment variable
-`BCMID_WORK`. Sub-folders: `tok` (BCMID embeddings), `cache5` (base-learner caches), `final` (OOF predictions and
-statistics), `ext` (external embeddings), `gc/gradcam` (Grad-CAM output). Figures are written to `results/figures/`.
 
 ## Evaluation protocol
 
-- Patient-grouped, class-stratified 5-fold cross-validation, repeated with seeds 0, 1, 2; a patient-disjoint inner
-  validation split inside each outer training fold is used for all model selection and early stopping.
+- Patient-grouped, class-stratified 5-fold cross-validation, repeated with seeds 0, 1, 2.
+- A patient-disjoint inner validation split inside each outer training fold is used for all model selection;
+  the stacking meta-learner is trained on inner 5-fold out-of-fold predictions only.
 - Out-of-fold probabilities are averaged over seeds per case; metrics are computed on these pooled predictions.
-- 95% CIs: patient-cluster bootstrap (2000 resamples). Paired comparisons: paired bootstrap with Holm correction;
-  positive-class AUROCs also with DeLong's test.
-
-## Requirements
-
-See `requirements.txt` (Python ≥ 3.10).
+- 95% CIs: patient-cluster bootstrap (2000 resamples). Paired comparisons: paired bootstrap with Holm
+  correction over seven comparisons; positive-class AUROCs also with DeLong's test.
+- Calibration (ECE, Brier), decision-curve analysis, subgroup analysis by scanner and acquisition year.
 
 ## Citation
 
-[to be added after acceptance]
+If you use this code, please cite the paper (citation will be added after publication):
+
+```bibtex
+@article{fmstack_bcmid,
+  title   = {Frozen Foundation Models with Simple Fusion for Paired Mammography--Ultrasound BI-RADS Triage:
+             Modality Complementarity, Confounding and External Validity},
+  author  = {Musaev, Musabek and others},
+  journal = {Diagnostics},
+  year    = {2026},
+  note    = {Under review}
+}
+```
+
+Please also cite the BCMID, KAU-BCMD and BUS-BRA datasets and the Mammo-CLIP and MedSigLIP models.
 
 ## License
 
-Code: MIT (see `LICENSE`). Datasets keep their own licences.
+Code: MIT (see [LICENSE](LICENSE)). Datasets and pretrained models keep their own licences.
+
+## Contact
+
+Musabek Musaev — Department of Computer Systems, Tashkent University of Information Technologies named after
+Muhammad al-Khwarizmi — musabekmusayev98@gmail.com
