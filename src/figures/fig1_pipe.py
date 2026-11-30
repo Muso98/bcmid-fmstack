@@ -35,9 +35,17 @@ for key, y0, name, views, e1, e2, pp, short in rows:
     col, lc = C[key], C[key + "l"]
     rbox(1, y0 - 2.5, 88.5, 23, fc=lc, ec="none", r=2, z=0)
     T(2.8, y0 + 18.3, name, fs=11, w="bold", c=col, ha="left")
-    for k, v in enumerate(views):
-        g, _ = prep("2829y16", v); img(g, 3 + k * 3.2, y0 + 0.4 + (1 - k) * 1.8, 11 if key == "mg" else 11.5, 13, col)
-    arr(18.6, y0 + 8, 22.2, y0 + 8)
+    if key == "mg":
+        x = 2.6
+        for k, (v, lab) in enumerate(zip(views, ["CC", "MLO"])):
+            g, _ = prep("2829y16", v); h = 13.0; w = h * g.shape[1] / g.shape[0]
+            if w > 8.0: w = 8.0; h = w * g.shape[0] / g.shape[1]
+            img(g, x, y0 + 8 - h / 2 + 0.6, w, h, col); T(x + w / 2, y0 - 0.7, lab, fs=8.5, c=INK2); x += w + 0.7
+    else:
+        g, _ = prep("2829y16", views[0]); w = 15.0; h = w * g.shape[0] / g.shape[1]
+        if h > 15: h = 15; w = h * g.shape[1] / g.shape[0]
+        img(g, 2.8, y0 + 8 - h / 2 + 0.3, w, h, col)
+    arr(19.8 if key == "mg" else 18.6, y0 + 8, 22.2, y0 + 8)
     rbox(22.5, y0 + 3.5, 13, 9, ec=col); T(29, y0 + 8, "Preprocessing", fs=9.5, w="bold")
     arr(35.8, y0 + 8, 39.2, y0 + 8)
     enc(39.5, y0 - 0.5, 15.5, 17, col, e1, e2)
