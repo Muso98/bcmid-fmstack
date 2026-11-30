@@ -4,6 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Dataset: BCMID](https://img.shields.io/badge/data-BCMID%20v3-orange)](https://doi.org/10.5281/zenodo.19402690)
 [![CLAIM 2024](https://img.shields.io/badge/reporting-CLAIM%202024-lightgrey)](CLAIM_2024_checklist.md)
+[![DOI](https://zenodo.org/badge/github/1477665505.svg)](https://doi.org/10.5281/zenodo.24680668)
 
 Code, patient-level splits and out-of-fold predictions for the manuscript
 
@@ -149,20 +150,22 @@ CLAIM_2024_checklist.md       reporting checklist
 
 ## Citation
 
-If you use this code, please cite the paper (citation will be added after publication):
+If you use this code, please cite the software release archived on Zenodo (v1.0.0: [10.5281/zenodo.24680669](https://doi.org/10.5281/zenodo.24680669); all versions: [10.5281/zenodo.24680668](https://doi.org/10.5281/zenodo.24680668)) and, once published, the paper:
 
 ```bibtex
-@article{fmstack_bcmid,
-  title   = {Frozen Foundation Models with Simple Fusion for Paired Mammography--Ultrasound BI-RADS Triage:
-             Modality Complementarity, Confounding and External Validity},
-  author  = {Musaev, Musabek and others},
-  journal = {Diagnostics},
-  year    = {2026},
-  note    = {Under review}
+@software{musaev_fmstack_2026,
+  author    = {Musaev, Musabek},
+  title     = {FM-Stack: Frozen Foundation Models for Paired Mammography + Ultrasound BI-RADS Triage},
+  year      = {2026},
+  version   = {1.0.0},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.24680669},
+  url       = {https://github.com/Muso98/bcmid-fmstack}
 }
 ```
 
-Please also cite the BCMID, KAU-BCMD and BUS-BRA datasets and the Mammo-CLIP and MedSigLIP models.
+GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff). Please also cite the BCMID, KAU-BCMD
+and BUS-BRA datasets and the Mammo-CLIP and MedSigLIP models.
 
 ## License
 
