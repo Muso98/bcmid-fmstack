@@ -1,6 +1,6 @@
 # CLAIM 2024 checklist (Tejani et al., Radiol Artif Intell 2024;6(4):e240300)
 
-Location = section of the manuscript. **Gap** = item to complete before submission.
+Location = section of the manuscript.
 
 | # | Item (short) | Status | Location / note |
 |---|---|---|---|
@@ -47,4 +47,4 @@ Location = section of the manuscript. **Gap** = item to complete before submissi
 | 41 | Implications for practice, next steps | Yes | 4. Discussion; 5. Conclusions |
 | 42 | Full protocol / technical details | Yes | GitHub repository |
 | 43 | Access to software, models, data | Yes | Data Availability; GitHub |
-| 44 | Funding and independence | **Gap** | Funding statement to complete |
+| 44 | Funding and independence | Yes | Funding statement (no external funding); Conflicts of Interest |
