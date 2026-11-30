@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Dataset: BCMID](https://img.shields.io/badge/data-BCMID%20v3-orange)](https://doi.org/10.5281/zenodo.19402690)
 [![CLAIM 2024](https://img.shields.io/badge/reporting-CLAIM%202024-lightgrey)](CLAIM_2024_checklist.md)
-[![DOI](https://zenodo.org/badge/github/1477665505.svg)](https://doi.org/10.5281/zenodo.24680668)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24680668-blue)](https://doi.org/10.5281/zenodo.24680668)
 
 Code, patient-level splits and out-of-fold predictions for the manuscript
 
