@@ -1,0 +1,13 @@
+{
+  "title": "FM-Stack: Frozen Foundation Models for Paired Mammography + Ultrasound BI-RADS Triage",
+  "upload_type": "software",
+  "description": "Code, patient-grouped splits and out-of-fold predictions for three-class BI-RADS triage of paired mammography and ultrasound examinations (BCMID dataset) with frozen domain-specific foundation models (Mammo-CLIP, MedSigLIP) and class-wise late fusion by stacking (FM-Stack). All reported metrics can be recomputed from the stored predictions.",
+  "creators": [
+    {"name": "Musaev, Musabek", "affiliation": "Tashkent University of Information Technologies named after Muhammad al-Khwarizmi"}
+  ],
+  "license": "MIT",
+  "keywords": ["breast imaging", "mammography", "ultrasound", "BI-RADS", "foundation models", "multimodal fusion"],
+  "related_identifiers": [
+    {"identifier": "10.5281/zenodo.19402690", "relation": "isDerivedFrom", "scheme": "doi"}
+  ]
+}
