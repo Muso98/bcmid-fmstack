@@ -29,7 +29,7 @@ for r, (lab, cid, side) in enumerate(rows):
 save(fig, "fig7_examples")
 
 # ---- Fig 8: era confounder
-c = pd.read_csv(WORK + "/res/case_meta.csv", dtype={"case_id": str}).set_index("case_id")
+c = pd.read_csv(_os.path.join(ROOT, "splits", "case_meta.csv"), dtype={"case_id": str}).set_index("case_id")
 cs = pd.read_csv(os.environ.get("BCMID_RES",WORK + "/res") + "/fm/cases.csv", dtype=str).set_index("case_id")
 c["y"] = cs.birads.map({"1": 0, "2": 0, "0": 1, "3": 1, "4": 2, "5": 2, "6": 2}).astype(int)
 o = pd.read_csv(os.environ.get("BCMID_RES",WORK + "/res") + "/fm/oof_late_fm_mg+us_concat_nouman.csv", dtype={"case_id": str}).groupby("case_id")[["p0", "p1", "p2"]].mean()

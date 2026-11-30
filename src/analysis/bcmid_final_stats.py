@@ -65,7 +65,7 @@ for col in ("p", "delong_pos"):                                # Holm within the
 C.to_csv(f"{OUT}/table_comparisons.csv", index=False); print(); print(C.round(4).to_string(index=False))
 
 # ---------------- subgroups
-meta = pd.read_csv(WORK + "/res/case_meta.csv", dtype={"case_id": str}).set_index("case_id").loc[cid]
+meta = pd.read_csv(_os.path.join(ROOT, "splits", "case_meta.csv"), dtype={"case_id": str}).set_index("case_id").loc[cid]
 subs = {"All": np.ones(len(y), bool), "Scanner A": meta.scB.values == 0, "Acquired ≤2020": meta.year.values <= 2020,
         "Scanner A & ≤2020": (meta.scB.values == 0) & (meta.year.values <= 2020)}
 sg = []
