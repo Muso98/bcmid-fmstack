@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.npz
+*.npy
+*.pkl
+data/
+.ipynb_checkpoints/
+kaggle.json
+.env
+work/
