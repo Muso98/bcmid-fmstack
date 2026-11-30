@@ -10,6 +10,7 @@ authors:
 version: 1.0.0
 date-released: 2026-11-30
 license: MIT
+doi: 10.5281/zenodo.24680668
 repository-code: "https://github.com/Muso98/bcmid-fmstack"
 keywords:
   - breast imaging

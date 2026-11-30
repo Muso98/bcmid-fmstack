@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Dataset: BCMID](https://img.shields.io/badge/data-BCMID%20v3-orange)](https://doi.org/10.5281/zenodo.19402690)
 [![CLAIM 2024](https://img.shields.io/badge/reporting-CLAIM%202024-lightgrey)](CLAIM_2024_checklist.md)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
+[![DOI](https://zenodo.org/badge/github/1477665505.svg)](https://doi.org/10.5281/zenodo.24680668)
 
 Code, patient-level splits and out-of-fold predictions for the manuscript
 
@@ -150,7 +150,7 @@ CLAIM_2024_checklist.md       reporting checklist
 
 ## Citation
 
-If you use this code, please cite the software release (archived on Zenodo) and, once published, the paper:
+If you use this code, please cite the software release archived on Zenodo (v1.0.0: [10.5281/zenodo.24680669](https://doi.org/10.5281/zenodo.24680669); all versions: [10.5281/zenodo.24680668](https://doi.org/10.5281/zenodo.24680668)) and, once published, the paper:
 
 ```bibtex
 @software{musaev_fmstack_2026,
@@ -159,7 +159,7 @@ If you use this code, please cite the software release (archived on Zenodo) and,
   year      = {2026},
   version   = {1.0.0},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.XXXXXXX},
+  doi       = {10.5281/zenodo.24680669},
   url       = {https://github.com/Muso98/bcmid-fmstack}
 }
 ```
