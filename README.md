@@ -24,8 +24,8 @@ Every number in the paper can be recomputed on a laptop from the files in this r
 - **Method.** Two frozen domain-specific foundation models — **Mammo-CLIP** (MG) and **MedSigLIP** (US) — with a
   logistic regression per modality, combined by a **class-wise stacking meta-learner (FM-Stack)**. No
   fine-tuning; a missing modality falls back to the remaining branch unchanged.
-- **Result.** Macro AUROC **0.852** (95% CI 0.809–0.890), positive-class AUROC **0.921**, well calibrated
-  (ECE 0.049) — +0.15 over fine-tuned CNN fusion and +0.06 over the best single modality.
+- **Result.** Macro AUROC **0.852** (95% CI 0.810–0.888), positive-class AUROC **0.921** — +0.15 over fine-tuned
+  CNN fusion and over end-to-end MDL-IIA-style attention fusion, and +0.06 over the best single modality.
 - **Honest reporting.** Late vs. early fusion is *not* significantly different; an acquisition-year confounder,
   external per-modality validation, Grad-CAM shortcut cues and all negative ablations are reported.
 
@@ -36,24 +36,36 @@ patient-cluster bootstrap (B = 2000).
 
 | Model | Macro AUROC (95% CI) | Routine | Indeterminate | Positive |
 |---|---|---|---|---|
-| CNN fusion (EfficientNet-B2 MG + ConvNeXt-T US, fine-tuned) | 0.704 (0.649–0.755) | 0.717 | 0.575 | 0.819 |
-| FM-LR · MG only (Mammo-CLIP) | 0.746 (0.696–0.794) | 0.734 | 0.602 | 0.901 |
-| FM-LR · US only (MedSigLIP) | 0.789 (0.738–0.835) | 0.791 | 0.781 | 0.797 |
-| FM-MLP · MG+US (concat) | 0.830 (0.786–0.873) | 0.817 | 0.768 | 0.905 |
-| FM-LR · MG+US (early fusion) | 0.834 (0.786–0.879) | 0.829 | 0.770 | 0.902 |
-| **FM-Stack · MG+US (proposed)** | **0.852 (0.809–0.890)** | **0.850** | **0.783** | **0.921** |
-| FM-Stack+ · adds DINOv2 MG encoder | 0.862 (0.823–0.899) | 0.861 | 0.777 | 0.947 |
+| CNN fusion (EfficientNet-B2 MG + ConvNeXt-T US, fine-tuned) | 0.704 (0.656–0.754) | 0.717 | 0.575 | 0.819 |
+| MDL-IIA-style attention fusion (end-to-end, same CNN backbones) | 0.707 (0.658–0.757) | 0.725 | 0.596 | 0.800 |
+| FM-LR · MG only (Mammo-CLIP) | 0.746 (0.697–0.793) | 0.734 | 0.602 | 0.901 |
+| FM-LR · US only (MedSigLIP) | 0.789 (0.737–0.838) | 0.791 | 0.781 | 0.797 |
+| FM-MLP · MG+US (concat) | 0.830 (0.784–0.873) | 0.817 | 0.768 | 0.905 |
+| FM-LR · MG+US (early fusion) | 0.834 (0.786–0.877) | 0.829 | 0.770 | 0.902 |
+| **FM-Stack · MG+US (proposed)** | **0.852 (0.810–0.888)** | **0.850** | **0.783** | **0.921** |
+| FM-Stack+ · adds DINOv2 MG encoder | 0.862 (0.823–0.897) | 0.861 | 0.777 | 0.947 |
 
 **Paired comparisons (FM-Stack − other, Holm-adjusted):** vs. CNN fusion +0.148 (p = 0.004);
-vs. US only +0.062 (p = 0.004); vs. MG only +0.106 (p = 0.004); vs. early fusion +0.018 (p = 0.45, n.s.).
+vs. MDL-IIA-style fusion +0.144 (p = 0.004); vs. US only +0.062 (p = 0.004); vs. MG only +0.106 (p = 0.004);
+vs. early fusion +0.018 (n.s.). Eight pre-specified comparisons; see `results/tables/table_comparisons.csv`.
 
 **Modality complementarity.** MG is strong for *positive* (0.901) but weak for *indeterminate* (0.602);
-US is the reverse (0.781 for indeterminate). Fusion keeps the best of both.
+US is the reverse (0.781 for indeterminate). Fusion keeps the best of both, and the fitted meta-learner
+shows it: the own-class weight is on US for routine/indeterminate (0.67/0.66) and on MG for positive (0.64).
 
 **Missing modality.** FM-Stack falls back to MG only 0.746 / US only 0.789 with no retraining.
 
 **Confounding.** Examination year alone predicts the label with AUROC 0.649. In the homogeneous subset
-(scanner A, acquired ≤ 2020, n = 270) FM-Stack reaches 0.797 vs. 0.646 for CNN fusion — the ranking holds.
+(scanner A, acquired ≤ 2020, n = 270) FM-Stack reaches 0.797 (0.740–0.848) vs. 0.646 for CNN fusion — the ranking
+holds, but FM-Stack is no longer significantly better than US only or early fusion there.
+
+**Image-count cue.** Positive cases were imaged unilaterally (no positive case has four MG images), and image
+counts alone reach macro AUROC 0.743. Within the two-MG-image stratum FM-Stack still reaches 0.850, but its
+positive-class AUROC drops to 0.882. Without BI-RADS 6 it reaches 0.848.
+
+**Calibration.** Class-balanced training makes raw probabilities assume equal priors; after prior
+correction to the cohort prevalence FM-Stack has ECE 0.032 and Brier 0.322. Recalibrate to the local
+prevalence before use.
 
 **External validation (per modality).**
 
@@ -86,6 +98,7 @@ pip install numpy pandas scipy scikit-learn matplotlib
 mkdir -p work/final && cp results/oof/*.csv work/final/
 python src/analysis/bcmid_final_stats.py          # -> work/final/stats/  (~4 min)
 python src/figures/bcmid_figures_v3.py            # -> results/figures/   (Figures 2–6)
+python src/analysis/review_analyses.py            # -> results/tables/review/ (sensitivity analyses; needs work/cache5 from step 3)
 ```
 
 The output tables are identical to `results/tables/`.
@@ -95,7 +108,7 @@ The output tables are identical to `results/tables/`.
 | Step | Hardware | What to run |
 |---|---|---|
 | 1. Frozen embeddings | GPU (Kaggle T4) | `notebooks/bcmid_tokens_v3.ipynb` — Mammo-CLIP + MedSigLIP per-image embeddings |
-| 2. CNN baselines | GPU, ~4–5 h | `notebooks/bcmid_cnn_v3.ipynb` |
+| 2. CNN baselines | GPU, ~4–5 h | `notebooks/bcmid_cnn_v3.ipynb`; MDL-IIA-style fusion: `notebooks/bcmid_mdliia.ipynb` (`--fusion iia`) |
 | 3. Base learners + FM-Stack | CPU | `src/models/base_cache.py <mc\|sig\|dino_mg>`, then `src/models/stack_combo.py`, `src/models/nested.py` |
 | 4. Collect predictions | CPU | `src/analysis/make_final_oof.py` |
 | 5. Statistics and figures | CPU | `src/analysis/bcmid_final_stats.py`, scripts in `src/figures/` |
@@ -145,7 +158,7 @@ CLAIM_2024_checklist.md       reporting checklist
   the stacking meta-learner is trained on inner 5-fold out-of-fold predictions only.
 - Out-of-fold probabilities are averaged over seeds per case; metrics are computed on these pooled predictions.
 - 95% CIs: patient-cluster bootstrap (2000 resamples). Paired comparisons: paired bootstrap with Holm
-  correction over seven comparisons; positive-class AUROCs also with DeLong's test.
+  correction over eight comparisons; positive-class AUROCs also with DeLong's test.
 - Calibration (ECE, Brier), decision-curve analysis, subgroup analysis by scanner and acquisition year.
 
 ## Citation

@@ -8,10 +8,10 @@ NAMES = {"cnn_mg": "CNN · MG", "cnn_us": "CNN · US", "cnn_mean": "CNN · MG+US
          "mlp_mg": "FM-MLP · MG", "mlp_us": "FM-MLP · US", "mlp_mean": "FM-MLP · MG+US (mean)", "mlp_concat": "FM-MLP · MG+US (concat)",
          "lr_mc": "FM-LR · MG (Mammo-CLIP)", "lr_dino_mg": "FM-LR · MG (DINOv2)", "lr_sig": "FM-LR · US (MedSigLIP)",
          "lr_concat": "FM-LR · MG+US (early fusion)", "concept": "Concept LR · MG+US (58 BI-RADS scores)",
-         "stack2": "FM-Stack · MG+US (proposed)", "stack3": "FM-Stack+ · MG×2+US"}
+         "iia": "MDL-IIA-style attention fusion (end-to-end)", "stack2": "FM-Stack · MG+US (proposed)", "stack3": "FM-Stack+ · MG×2+US"}
 D = {k: pd.read_csv(f"{F}/{k}.csv", dtype={"case_id": str}) for k in NAMES}
 cid = D["stack2"].case_id.values; y = D["stack2"].y.values; P = {k: d[["p0", "p1", "p2"]].values for k, d in D.items()}
-groups = np.array([__import__("re").match(r"^(\d+y\d{2})", c).group(1) if __import__("re").match(r"^(\d+y\d{2})", c) else c for c in cid])
+groups = np.array([str(int(__import__("re").match(r"^(\d+)y", c).group(1))) for c in cid])   # patient = number before "y"
 ug = np.unique(groups); gidx = {g: np.where(groups == g)[0] for g in ug}
 rng = np.random.default_rng(0); BOOT = [np.concatenate([gidx[g] for g in rng.choice(ug, len(ug))]) for _ in range(2000)]
 
@@ -50,7 +50,7 @@ def delong(y, a, b):
 # ---------------- paired comparisons (pre-specified family for the proposed model)
 fam = [("stack2", "lr_concat", "late stacking vs early fusion (same encoders)"), ("stack2", "mlp_concat", "vs MLP early fusion"),
        ("stack2", "lr_sig", "vs best unimodal (US)"), ("stack2", "lr_mc", "vs MG only"), ("stack2", "cnn_concat", "vs CNN fusion"),
-       ("stack2", "concept", "vs concept bottleneck"), ("stack3", "stack2", "adding DINOv2 MG encoder")]
+       ("stack2", "concept", "vs concept bottleneck"), ("stack2", "iia", "vs MDL-IIA-style attention fusion"), ("stack3", "stack2", "adding DINOv2 MG encoder")]
 pr = []
 for a, b, why in fam:
     d = np.array([macro(y[ix], P[a][ix]) - macro(y[ix], P[b][ix]) for ix in BOOT])

@@ -31,7 +31,7 @@ p.add_argument("--stage", choices=["cache", "train", "fuse"], required=True)
 p.add_argument("--data_root", default="/kaggle/input")
 p.add_argument("--work", default="/kaggle/working")
 p.add_argument("--modalities", default="mg,us")
-p.add_argument("--fusion", choices=["mean", "concat"], default="mean")
+p.add_argument("--fusion", choices=["mean", "concat", "iia"], default="mean")  # iia: MDL-IIA-style intra/inter-modality attention, joint end-to-end
 p.add_argument("--label_scheme", choices=["nouman", "no6"], default="nouman")
 p.add_argument("--mg_size", type=int, nargs=2, default=[1024, 512])  # H, W
 p.add_argument("--us_size", type=int, default=384)
@@ -291,6 +291,76 @@ class Net(nn.Module):
             fused = Z.flatten(1)
         return self.head(fused)
 
+
+# ---------------------------------------------------------------- MDL-IIA-style joint model (Zhang et al. 2023, adapted)
+class CBAM(nn.Module):
+    """Intra-modality attention: channel + spatial attention on the CNN feature map (Woo et al. 2018)."""
+    def __init__(self, c, r=16):
+        super().__init__()
+        self.mlp = nn.Sequential(nn.Linear(c, c // r), nn.ReLU(), nn.Linear(c // r, c))
+        self.sp = nn.Conv2d(2, 1, 7, padding=3)
+    def forward(self, x):
+        ca = torch.sigmoid(self.mlp(x.mean((2, 3))) + self.mlp(x.amax((2, 3))))[:, :, None, None]
+        x = x * ca
+        sa = torch.sigmoid(self.sp(torch.cat([x.mean(1, keepdim=True), x.amax(1, keepdim=True)], 1)))
+        return x * sa
+
+class XAttn(nn.Module):
+    """Inter-modality attention: tokens of one modality attend to the tokens of the other."""
+    def __init__(self, d=256, h=4):
+        super().__init__()
+        self.att = nn.MultiheadAttention(d, h, dropout=0.1, batch_first=True)
+        self.n1, self.n2 = nn.LayerNorm(d), nn.LayerNorm(d)
+        self.ff = nn.Sequential(nn.Linear(d, 2 * d), nn.GELU(), nn.Dropout(0.1), nn.Linear(2 * d, d))
+    def forward(self, q, kv, kv_pad, has_kv):
+        kp = kv_pad.clone(); kp[~has_kv, 0] = False                      # avoid all-masked rows (NaN); output zeroed below
+        a, _ = self.att(q, kv, kv, key_padding_mask=kp, need_weights=False)
+        x = self.n1(q + a * has_kv[:, None, None].float())
+        return self.n2(x + self.ff(x))
+
+class IIANet(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.mods = ["mg", "us"]
+        self.enc, self.cbam, self.proj, self.pool, self.x = nn.ModuleDict(), nn.ModuleDict(), nn.ModuleDict(), nn.ModuleDict(), nn.ModuleDict()
+        for mod, name in (("mg", args.mg_backbone), ("us", args.us_backbone)):
+            self.enc[mod] = timm.create_model(name, pretrained=bool(args.pretrained), num_classes=0, in_chans=1)
+            if args.grad_ckpt:
+                self.enc[mod].set_grad_checkpointing(True)
+            c = self.enc[mod].num_features
+            self.cbam[mod] = CBAM(c)
+            self.proj[mod] = nn.Sequential(nn.Linear(c, 256), nn.GELU(), nn.Dropout(0.3))
+            self.pool[mod] = nn.Sequential(nn.Linear(256, 64), nn.Tanh(), nn.Linear(64, 1))
+            self.x[mod] = XAttn()
+        self.head = nn.Sequential(nn.Dropout(0.3), nn.Linear(256, 3))
+
+    def tokens(self, b, mod, B):
+        """Image tokens per case: B x T x 256, padding mask (True = pad), presence."""
+        T = args.max_mg if mod == "mg" else args.max_us
+        tok = torch.zeros(B, T, 256, device=DEV); pad = torch.ones(B, T, dtype=torch.bool, device=DEV)
+        if b[mod] is None:
+            return tok, pad, torch.zeros(B, dtype=torch.bool, device=DEV)
+        f = self.enc[mod].forward_features(b[mod].to(DEV))               # N x C x h x w
+        v = self.proj[mod](self.cbam[mod](f).mean((2, 3)))
+        own = b[mod + "_owner"].to(DEV); slot = torch.zeros_like(own)
+        for j in own.unique():
+            m = own == j; slot[m] = torch.arange(int(m.sum()), device=DEV)
+        tok[own, slot] = v.to(tok.dtype); pad[own, slot] = False
+        return tok, pad, ~pad.all(1)
+
+    def forward(self, b, B):
+        T = {m: self.tokens(b, m, B) for m in self.mods}
+        zs, ps = [], []
+        for m, o in (("mg", "us"), ("us", "mg")):
+            tok, pad, pres = T[m]; otok, opad, opres = T[o]
+            y = self.x[m](tok, otok, opad, opres)
+            s = self.pool[m](y).squeeze(-1).masked_fill(pad, -1e4)
+            w = torch.softmax(s.float(), 1).to(y.dtype)
+            zs.append((w[..., None] * y).sum(1) * pres[:, None]); ps.append(pres.float())
+        Z, P = torch.stack(zs, 1), torch.stack(ps, 1)
+        fused = Z.sum(1) / P.sum(1, keepdim=True).clamp(min=1)
+        return self.head(fused)
+
 def focal_cb_loss(logits, y, counts, beta=0.9999, gamma=2.0):
     eff = (1 - beta ** counts) / (1 - beta)
     w = (1 / eff); w = w / w.sum() * len(counts)
@@ -346,7 +416,7 @@ def stage_train():
                 CaseDS(df, idx, tr_), batch_size=args.bs, sampler=smp, shuffle=False,
                 num_workers=args.workers, collate_fn=collate)
             dl_tr, dl_va, dl_te = mk(tri, True, sampler), mk(vai, False), mk(tec, False)
-            model = Net().to(DEV)
+            model = (IIANet() if args.fusion == "iia" else Net()).to(DEV)
             opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
             sch = torch.optim.lr_scheduler.CosineAnnealingLR(opt, args.epochs)
             scaler = torch.amp.GradScaler("cuda", enabled=DEV == "cuda")
