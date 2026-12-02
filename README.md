@@ -25,7 +25,8 @@ Every number in the paper can be recomputed on a laptop from the files in this r
   logistic regression per modality, combined by a **class-wise stacking meta-learner (FM-Stack)**. No
   fine-tuning; a missing modality falls back to the remaining branch unchanged.
 - **Result.** Macro AUROC **0.852** (95% CI 0.810–0.888), positive-class AUROC **0.921** — +0.15 over fine-tuned
-  CNN fusion and over end-to-end MDL-IIA-style attention fusion, and +0.06 over the best single modality.
+  CNN fusion and over end-to-end MDL-IIA-style attention fusion, and +0.06 over the best single modality. Adapting the same two
+  encoders with LoRA on the same folds gives 0.749 (−0.103 vs. FM-Stack, Holm-adjusted p = 0.002).
 - **Honest reporting.** Late vs. early fusion is *not* significantly different; an acquisition-year confounder,
   external per-modality validation, Grad-CAM shortcut cues and all negative ablations are reported.
 
@@ -38,6 +39,7 @@ patient-cluster bootstrap (B = 2000).
 |---|---|---|---|---|
 | CNN fusion (EfficientNet-B2 MG + ConvNeXt-T US, fine-tuned) | 0.704 (0.656–0.754) | 0.717 | 0.575 | 0.819 |
 | MDL-IIA-style attention fusion (end-to-end, same CNN backbones) | 0.707 (0.658–0.757) | 0.725 | 0.596 | 0.800 |
+| LoRA-adapted Mammo-CLIP + MedSigLIP, fusion (same folds) | 0.749 (0.699–0.796) | 0.744 | 0.609 | 0.892 |
 | FM-LR · MG only (Mammo-CLIP) | 0.746 (0.697–0.793) | 0.734 | 0.602 | 0.901 |
 | FM-LR · US only (MedSigLIP) | 0.789 (0.737–0.838) | 0.791 | 0.781 | 0.797 |
 | FM-MLP · MG+US (concat) | 0.830 (0.784–0.873) | 0.817 | 0.768 | 0.905 |
@@ -108,6 +110,7 @@ The output tables are identical to `results/tables/`.
 | Step | Hardware | What to run |
 |---|---|---|
 | 1. Frozen embeddings | GPU (Kaggle T4) | `notebooks/bcmid_tokens_v3.ipynb` — Mammo-CLIP + MedSigLIP per-image embeddings |
+| 2b. LoRA-adapted encoders | GPU, ~7 h | `notebooks/bcmid_lora.ipynb` → `python src/analysis/lora_stats.py` |
 | 2. CNN baselines | GPU, ~4–5 h | `notebooks/bcmid_cnn_v3.ipynb`; MDL-IIA-style fusion: `notebooks/bcmid_mdliia.ipynb` (`--fusion iia`) |
 | 3. Base learners + FM-Stack | CPU | `src/models/base_cache.py <mc\|sig\|dino_mg>`, then `src/models/stack_combo.py`, `src/models/nested.py` |
 | 4. Collect predictions | CPU | `src/analysis/make_final_oof.py` |

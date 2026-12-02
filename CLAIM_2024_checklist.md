@@ -31,7 +31,7 @@ Location = section of the manuscript.
 | 25 | Training details, hyper-parameters, loss | Yes | 3.4, 3.5 |
 | 26 | Final model selection | Yes | 3.4 (nested C selection), 3.6 |
 | 27 | Ensemble components and combination | Yes | 3.4 (stacking meta-learner); seed averaging in 3.6 |
-| 28 | Metrics, clinical relevance, comparison with published models | Yes | 3.6; Table 1 incl. Nouman & Haraguchi [8]; MDL-IIA-style attention fusion re-implemented on the same folds (3.5) |
+| 28 | Metrics, clinical relevance, comparison with published models | Yes | 3.6; Table 1 incl. Nouman & Haraguchi [8]; MDL-IIA-style attention fusion and LoRA-adapted encoders on the same folds (3.5, 4.2) |
 | 29 | Uncertainty, significance tests, statistical software | Yes | 3.7; 3.11 |
 | 30 | Robustness / sensitivity analysis | Yes | 4.4 (confounder subsets), 4.5 (missing modality), 4.8 (seed variance, ablations); sensitivity analyses without BI-RADS 6, BI-RADS 0 vs 3 and by images per case (4.4); per-seed and per-fold dispersion (4.1) |
 | 31 | Explainability / interpretability | Yes | Per-class modality analysis (4.3); Grad-CAM of out-of-fold base learners checked against report locations (4.10, Figure 8); concept scores (4.8); meta-learner weights (4.3, Table S1) |
