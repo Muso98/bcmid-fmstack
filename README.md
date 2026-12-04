@@ -177,7 +177,7 @@ If you use this code, please cite the software release archived on Zenodo (v1.1.
   author    = {Musaev, Musabek},
   title     = {FM-Stack: Frozen Foundation Models for Paired Mammography + Ultrasound BI-RADS Triage},
   year      = {2026},
-  version   = {1.0.0},
+  version   = {1.1.0},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.24814211},
   url       = {https://github.com/Muso98/bcmid-fmstack}
