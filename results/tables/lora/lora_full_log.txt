@@ -1,0 +1,5 @@
+DONE fusion s0 f0: val 0.851 test 0.759 epochs 14 lora_modules 184
+DONE fusion s0 f1: val 0.661 test 0.727 epochs 10 lora_modules 184
+DONE fusion s0 f2: val 0.819 test 0.727 epochs 10 lora_modules 184
+DONE fusion s0 f3: val 0.781 test 0.827 epochs 10 lora_modules 184
+DONE fusion s0 f4: val 0.740 test 0.717 epochs 5 lora_modules 184
