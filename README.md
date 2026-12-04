@@ -170,7 +170,7 @@ CLAIM_2024_checklist.md       reporting checklist
 
 ## Citation
 
-If you use this code, please cite the software release archived on Zenodo (v1.0.0: [10.5281/zenodo.24680669](https://doi.org/10.5281/zenodo.24680669); all versions: [10.5281/zenodo.24680668](https://doi.org/10.5281/zenodo.24680668)) and, once published, the paper:
+If you use this code, please cite the software release archived on Zenodo (v1.1.0: [10.5281/zenodo.24814211](https://doi.org/10.5281/zenodo.24814211); all versions: [10.5281/zenodo.24680668](https://doi.org/10.5281/zenodo.24680668)) and, once published, the paper:
 
 ```bibtex
 @software{musaev_fmstack_2026,
@@ -179,7 +179,7 @@ If you use this code, please cite the software release archived on Zenodo (v1.0.
   year      = {2026},
   version   = {1.0.0},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.24680669},
+  doi       = {10.5281/zenodo.24814211},
   url       = {https://github.com/Muso98/bcmid-fmstack}
 }
 ```
