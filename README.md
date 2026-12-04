@@ -26,7 +26,8 @@ Every number in the paper can be recomputed on a laptop from the files in this r
   fine-tuning; a missing modality falls back to the remaining branch unchanged.
 - **Result.** Macro AUROC **0.852** (95% CI 0.810–0.888), positive-class AUROC **0.921** — +0.15 over fine-tuned
   CNN fusion and over end-to-end MDL-IIA-style attention fusion, and +0.06 over the best single modality. Adapting the same two
-  encoders with LoRA on the same folds gives 0.749 (−0.103 vs. FM-Stack, Holm-adjusted p = 0.002).
+  encoders with LoRA on the same folds gives 0.749 (−0.103 vs. FM-Stack, Holm-adjusted p = 0.002); LoRA in every
+  encoder layer (seed 0) gives 0.731 vs. 0.834 for FM-Stack on that seed (`notebooks/bcmid_lora_full.ipynb`).
 - **Honest reporting.** Late vs. early fusion is *not* significantly different; an acquisition-year confounder,
   external per-modality validation, Grad-CAM shortcut cues and all negative ablations are reported.
 
