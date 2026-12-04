@@ -22,6 +22,8 @@ from sklearn.metrics import roc_auc_score
 
 p = argparse.ArgumentParser()
 p.add_argument("--stage", choices=["cache", "train", "summary"], required=True)
+p.add_argument("--depth", choices=["top", "full"], default="top")   # full: LoRA in every block/layer, gradient checkpointing
+p.add_argument("--max_us_train", type=int, default=8)  # full depth: US images sampled per case per step
 p.add_argument("--data_root", default="/kaggle/input")
 p.add_argument("--work", default="/kaggle/working")
 p.add_argument("--splits", default="")          # folder with folds_seed_fold_role.csv + cases_patients_labels.csv
@@ -104,6 +106,35 @@ def mg_bottom(net, x, start):
         x = b(x, drop_connect_rate=None)
     return x
 
+class MGFull(nn.Module):
+    """Whole EfficientNet-B5: frozen stem, all blocks (LoRA, checkpointed), conv_head, avg pool. Input: 1-channel crop."""
+    def __init__(self, net):
+        super().__init__()
+        self.stem, self.bn0 = net._conv_stem, net._bn0
+        self.blocks = nn.ModuleList(net._blocks); self.conv_head, self.bn1, self.swish = net._conv_head, net._bn1, net._swish
+    def forward(self, x):
+        x = x.repeat(1, 3, 1, 1)
+        with torch.no_grad():
+            x = self.swish(self.bn0(self.stem(x)))
+        for b in self.blocks:
+            x = torch.utils.checkpoint.checkpoint(lambda t, b=b: b(t, drop_connect_rate=None), x, use_reentrant=False) if torch.is_grad_enabled() else b(x, drop_connect_rate=None)
+        x = self.swish(self.bn1(self.conv_head(x)))
+        return F.adaptive_avg_pool2d(x, 1).flatten(1)
+
+class USFull(nn.Module):
+    """Whole MedSigLIP vision tower: frozen patch/position embeddings, all layers (LoRA, checkpointed), post-LN, MAP head."""
+    def __init__(self, vt):
+        super().__init__()
+        self.emb = vt.embeddings; self.layers = nn.ModuleList(vt.encoder.layers); self.post, self.head = vt.post_layernorm, vt.head
+    def forward(self, x):
+        with torch.no_grad():
+            h = self.emb(x)
+        def run(t, l):
+            o = l(t, None); return o[0] if isinstance(o, (tuple, list)) else o
+        for l in self.layers:
+            h = torch.utils.checkpoint.checkpoint(run, h, l, use_reentrant=False) if torch.is_grad_enabled() else run(h, l)
+        return self.head(self.post(h))
+
 def load_mg():
     if args.dummy:
         return tiny_effnet(), 3
@@ -155,7 +186,42 @@ def list_images():
 
 # ------------------------------------------------------------------ stage: cache
 @torch.no_grad()
+def stage_cache_inputs():
+    items = list_images(); print({k: len(v) for k, v in items.items()})
+    net, _ = load_mg(); net = net.to(DEV).eval(); full = MGFull(net).eval()
+    feats, ids, chk = [], [], []
+    for i, (cid, path, side) in enumerate(items["mg"]):
+        a = fm.prep_mg(path, side)
+        if a is None:
+            print("SKIP", path); continue
+        x = torch.from_numpy(a)[None].to(DEV)
+        if i < 3:
+            with torch.autocast("cuda", enabled=DEV == "cuda"):
+                ref = F.adaptive_avg_pool2d(net.extract_features(x.repeat(1, 3, 1, 1)), 1).flatten(1).float()
+                chk.append(F.cosine_similarity(ref, full(x).float()).item())
+        feats.append(x[0].half().cpu()); ids.append(cid)
+        if i % 100 == 0: print(f"  mg {i}/{len(items['mg'])}  {time.time()-T0:.0f}s", flush=True)
+    print("MG check cos(encoder, full-LoRA path):", np.round(chk, 5))
+    torch.save({"ids": ids, "x": feats}, os.path.join(W, "inp_mg.pt")); del net, full, feats; torch.cuda.empty_cache()
+    hf, S = load_us(); hf = hf.to(DEV).eval(); vt = vision_tower(hf); full = USFull(vt).eval()
+    feats, ids, chk = [], [], []
+    for i, (cid, path, side) in enumerate(items["us"]):
+        a = fm.prep_us(path, S)
+        if a is None:
+            print("SKIP", path); continue
+        x = torch.from_numpy(a)[None].to(DEV).to(next(vt.parameters()).dtype)
+        if i < 3:
+            with torch.autocast("cuda", enabled=DEV == "cuda"):
+                chk.append(F.cosine_similarity(vt(pixel_values=x).pooler_output.float(), full(x).float()).item())
+        feats.append(x[0].half().cpu()); ids.append(cid)
+    print("US check cos(encoder, full-LoRA path):", np.round(chk, 5))
+    torch.save({"ids": ids, "x": feats}, os.path.join(W, "inp_us.pt"))
+    print("input cache done", f"{time.time()-T0:.0f}s")
+
+@torch.no_grad()
 def stage_cache():
+    if args.depth == "full":
+        return stage_cache_inputs()
     items = list_images(); print({k: len(v) for k, v in items.items()})
     # MG
     net, _ = load_mg(); net = net.to(DEV).eval()
@@ -217,7 +283,8 @@ def build_branch(mod, base):
     top = copy.deepcopy(base).float()
     for q in top.parameters(): q.requires_grad = False
     if mod == "mg":
-        n = wrap_conv1x1(top, args.rank, args.alpha); dim = top.conv_head.out_channels if hasattr(top.conv_head, "out_channels") else top.conv_head.base.out_channels
+        n = wrap_conv1x1(top, args.rank, args.alpha)
+        dim = top.conv_head.out_channels if hasattr(top.conv_head, "out_channels") else top.conv_head.base.out_channels
     else:
         n = 0
         for l in top.layers:
@@ -238,7 +305,7 @@ def stage_train():
     lab = pd.read_csv(os.path.join(sd, "cases_patients_labels.csv"), dtype={"case_id": str}).set_index("case_id")
     C = {}
     for mod in ("mg", "us"):
-        z = torch.load(os.path.join(W, f"cache_{mod}.pt"))
+        z = torch.load(os.path.join(W, f"{'inp' if args.depth == 'full' else 'cache'}_{mod}.pt"))
         d = {}
         for cid, x in zip(z["ids"], z["x"]): d.setdefault(cid, []).append(x)
         C[mod] = {k: torch.stack(v[: args.max_us] if mod == "us" else v) for k, v in d.items()}
@@ -248,13 +315,13 @@ def stage_train():
         mg_net = tiny_effnet(); hf, _ = load_us()
     else:
         mg_net, _ = load_mg(); hf, _ = load_us()
-    bases = {"mg": MGTop(mg_net, args.mg_block), "us": USTop(vision_tower(hf), args.us_layers)}
+    bases = {"mg": MGFull(mg_net), "us": USFull(vision_tower(hf))} if args.depth == "full" else {"mg": MGTop(mg_net, args.mg_block), "us": USTop(vision_tower(hf), args.us_layers)}
     del mg_net, hf
-    out_csv = os.path.join(W, "lora_preds.csv")
+    out_csv = os.path.join(W, "lora_preds.csv" if args.depth == "top" else "lora_full_preds.csv")
     done = set()
     if os.path.exists(out_csv):
         d0 = pd.read_csv(out_csv, dtype={"case_id": str}); done = set(zip(d0.run, d0.seed, d0.fold))
-    log = open(os.path.join(W, "lora_log.txt"), "a")
+    log = open(os.path.join(W, f"lora{'' if args.depth == 'top' else '_full'}_log.txt"), "a")
     for run in args.runs.split(","):
         mods = ["mg", "us"] if run == "fusion" else [run]
         for s in args.seeds:
@@ -284,6 +351,10 @@ def stage_train():
                         for c in ids:
                             P.append(F.softmax(model({m: C[m][c].to(DEV).float() for m in mods}).float(), -1).cpu().numpy())
                     return np.stack(P)
+                def sample(x, m):
+                    if args.depth == "full" and m == "us" and len(x) > args.max_us_train:
+                        x = x[torch.randperm(len(x))[: args.max_us_train]]
+                    return x.to(DEV).float()
                 best, best_state, bad, ep_used = -1, None, 0, 0
                 yva = lab.loc[va, "label_3class"].values
                 for ep in range(args.epochs):
@@ -294,7 +365,7 @@ def stage_train():
                         idx = order[i:i + args.bs]; wsum = float(w[torch.tensor(ytr[idx], device=DEV)].sum())
                         for j in idx:                       # one case at a time (memory), weighted-mean CE over the step
                             with torch.autocast("cuda", enabled=DEV == "cuda"):
-                                lg = model({m: C[m][tr[j]].to(DEV).float() for m in mods}).float()[None]
+                                lg = model({m: sample(C[m][tr[j]], m) for m in mods}).float()[None]
                                 loss = F.cross_entropy(lg, torch.tensor([ytr[j]], device=DEV), weight=w, reduction="sum") / wsum
                             scaler.scale(loss).backward(); tl += loss.item() * len(idx)
                         scaler.step(opt); scaler.update()
@@ -320,7 +391,8 @@ def stage_train():
     print("all runs finished")
 
 def stage_summary():
-    d = pd.read_csv(os.path.join(W, "lora_preds.csv"), dtype={"case_id": str}); d = d[d.role == "test"]
+    sfx = "" if args.depth == "top" else "_full"
+    d = pd.read_csv(os.path.join(W, f"lora{sfx}_preds.csv"), dtype={"case_id": str}); d = d[d.role == "test"]
     res = {}
     for run, g in d.groupby("run"):
         pooled = g.groupby("case_id")[["y", "p0", "p1", "p2"]].mean()
@@ -328,7 +400,7 @@ def stage_summary():
         res[run] = dict(n_runs=len(pf), pooled_macro=macro_auc(pooled.y.values.astype(int), pooled[["p0", "p1", "p2"]].values),
                         per_class=[roc_auc_score(pooled.y.values == k, pooled[f"p{k}"].values) for k in range(3)],
                         fold_mean=float(np.mean(pf)), fold_sd=float(np.std(pf)))
-        pooled.reset_index().to_csv(os.path.join(W, f"oof_lora_{run}.csv"), index=False)
-    print(json.dumps(res, indent=1)); json.dump(res, open(os.path.join(W, "lora_summary.json"), "w"), indent=1)
+        pooled.reset_index().to_csv(os.path.join(W, f"oof_lora{sfx}_{run}.csv"), index=False)
+    print(json.dumps(res, indent=1)); json.dump(res, open(os.path.join(W, f"lora{sfx}_summary.json"), "w"), indent=1)
 
 {"cache": stage_cache, "train": stage_train, "summary": stage_summary}[args.stage]()

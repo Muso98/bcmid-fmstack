@@ -65,6 +65,9 @@ holds, but FM-Stack is no longer significantly better than US only or early fusi
 counts alone reach macro AUROC 0.743. Within the two-MG-image stratum FM-Stack still reaches 0.850, but its
 positive-class AUROC drops to 0.882. Without BI-RADS 6 it reaches 0.848.
 
+**Skin markers.** Masking skin-line markers, letters and labels lowers the MG branch from 0.746 to 0.721 but FM-Stack
+only from 0.852 to 0.844 (`notebooks/bcmid_markers_skin.ipynb`, `src/analysis/marker_stats.py`).
+
 **Calibration.** Class-balanced training makes raw probabilities assume equal priors; after prior
 correction to the cohort prevalence FM-Stack has ECE 0.032 and Brier 0.322. Recalibrate to the local
 prevalence before use.
