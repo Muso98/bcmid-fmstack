@@ -1,0 +1,57 @@
+{
+ "us_overlay_prevalence": "Callipers were detected inside the scan area in 62% of US frames and burned-in text in 40%. At least one frame with callipers was present in 74% of routine, 96% of indeterminate and 89% of positive cases, so callipers mark a case as one in which a finding was measured.",
+ "us_clean_result": "Cropping the frames to the scan area, which removes side panels, measurement boxes and body markers, lowered US only from 0.789 to 0.760 (Δ −0.030, 95% CI −0.054 to −0.007), and inpainting the callipers and text inside the scan area lowered it further to 0.742 (total Δ −0.047, 95% CI −0.086 to −0.012, p = 0.010). FM-Stack changed from 0.852 to 0.835 and 0.823 (total Δ −0.028, 95% CI −0.051 to −0.004, p = 0.032). The US advantage over MG for the indeterminate class fell from +0.179 to +0.113 (0.002 to 0.218) with cropping and to +0.093 (95% CI −0.024 to 0.199, p = 0.12) with inpainting, so part of this advantage in the full cohort was carried by annotations. In the de-confounded subset it remained with cleaned frames (+0.200, 95% CI 0.067 to 0.331, p = 0.003). With cleaned US frames retrained inside the de-confounded subset, FM-Stack reached 0.677 (0.603–0.745), early fusion 0.681 and US only 0.649, which is our most shortcut-controlled estimate.",
+ "usfm_result": "The ultrasound-specific USFM encoder performed below MedSigLIP (US only 0.727 versus 0.789, FM-Stack 0.818 versus 0.852), and with cleaned frames it reached 0.698 and 0.778. In the de-confounded subset, FM-Stack with USFM reached 0.657 and did not exceed USFM alone (0.686).",
+ "us_overlay_discussion": "Removing US callipers and text lowered the US model and reduced its indeterminate-class advantage in the full cohort, which shows that annotations made during the examination carry label information.",
+ "us_overlay_limitation": "US overlay detection missed some region-of-interest boxes and arrow markers, and inpainting callipers on a lesion margin may also remove some lesion information,",
+ "gradcam_overlay_note": "The second US frame of an indeterminate case in Fig. S5 likewise has a hotspot on burned-in text.",
+ "us_clean_rows": [
+  [
+   "Cleaned US frames^b^ (332, 63)",
+   "0.823 (0.781–0.862)",
+   "0.803 (0.756–0.847)",
+   "0.742 (0.690–0.790)",
+   "0.746 (0.697–0.793)",
+   "+0.081 (0.046 to 0.117)"
+  ],
+  [
+   "Cleaned US, system A, ≤2020 (270, 28)",
+   "0.677 (0.603–0.745)",
+   "0.681 (0.605–0.753)",
+   "0.649 (0.570–0.727)",
+   "0.618 (0.550–0.685)",
+   "+0.028 (−0.035 to 0.086)"
+  ]
+ ],
+ "us_clean_foot": "^b^ US frames cropped to the scan area with callipers and burned-in text inpainted, MedSigLIP embeddings re-extracted.",
+ "abstract_clean": "0.677",
+ "encoder_equivalence": "and the US encoder is the same MedSigLIP-448, so the difference lies in training and fusion rather than in the choice of encoders.",
+ "bus_format_result": "",
+ "ablation_note": "",
+ "repo_version": "v1.2.0",
+ "repo_doi": "https://doi.org/10.5281/zenodo.24680668",
+ "lora_grid_method_note": "The original setting (rank 8, learning rate 10⁻⁴) was part of this grid, so each outer fold chose among five configurations, and the selected configuration differed between folds.",
+ "lora_grid_result": "Selecting the rank and learning rate on the inner validation split did not change this. Tuned LoRA reached 0.785 (0.735–0.831) for US and 0.729 (0.672–0.783) for MG. The differences to the frozen models were −0.004 (95% CI −0.038 to 0.026, p = 0.79) and −0.017 (95% CI −0.051 to 0.015, p = 0.31), and the five configurations ranged from 0.741 to 0.783 for US and 0.722 to 0.740 for MG.",
+ "lora_discussion": "Tuning the adapter rank and learning rate on the inner validation split did not help, and tuned LoRA-Stack (0.818) remained close to FM-Stack built the same way (+0.024, 95% CI −0.004 to 0.052, p = 0.080).",
+ "lora_runtime": "7.5 min per single-modality training (about 7.5 h for each grid of 60 trainings)",
+ "lora_tuned_rows": [
+  [
+   "LoRA-Stack, tuned^d^",
+   "0.818 (0.769–0.864)",
+   "0.820",
+   "0.760",
+   "0.876",
+   "0.675",
+   "0.656"
+  ]
+ ],
+ "lora_tuned_foot": "^d^ Rank (4, 8, 16) and adapter learning rate (10⁻⁴, 3 × 10⁻⁴) of each single-modality LoRA model selected per outer fold on the inner validation split. Tuned single-modality LoRA reached 0.785 (US) and 0.729 (MG).",
+ "lora_tuned_ls_vs_fs": "+0.024, 95% CI −0.004 to 0.052, p = 0.080",
+ "reports_birads_per_breast": "The free-text reports (available for 320 cases) gave a separate category for each breast in only 8 cases. In 2 of them the case label was lower than the highest per-breast category (BI-RADS 3 with a contralateral BI-RADS 6, and BI-RADS 4 with a contralateral BI-RADS 5), so the case label does not always follow the most severe breast.",
+ "reports_exam_type": "Keyword reading of the reports showed that BCMID is mainly a diagnostic and surveillance cohort. A known breast cancer or post-treatment follow-up was recorded as the indication in 142 cases (99 routine, 18 indeterminate and 25 positive), only 16 reports described a screening study (none in the positive class), and the ACR breast density was reported in 287 cases (A 73, B 165, C 45, D 4).",
+ "reports_birads3_modality": "In the reports of the 47 BI-RADS 3 cases, the category was tied to an ultrasound finding in 35 (19 assigned within the ultrasound section and 16 justified by a sonographic lesion in the opinion), to a mammographic finding alone in none, and 12 were post-treatment follow-ups that named no finding. The US advantage for the indeterminate class therefore partly reflects how the label was produced.",
+ "mg_polarity_counts": "All 875 system A images were stored with inverted polarity and all 76 system B images were not, and the rule inverted exactly these 875 images.",
+ "mg_crop_check": "Contact sheets of all 951 crops were checked visually. Every crop had the correct polarity and contained the breast, and one crop included part of the image frame.",
+ "lora_full_result": "Adapting every encoder layer (full depth, mean of seeds 0 and 1, which gave 0.731 and 0.701) gave 0.740 (0.693–0.786), not better than top-layer adaptation (−0.008, 95% CI −0.046 to 0.032) and below FM-Stack (+0.111 for FM-Stack, 95% CI 0.066 to 0.157), with an indeterminate-class AUROC of 0.607.",
+ "full_depth_seeds_text": "for seeds 0 and 1, because the third seed did not finish within the available GPU time"
+}

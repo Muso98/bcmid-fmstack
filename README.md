@@ -8,8 +8,8 @@
 
 Code, patient-level splits and out-of-fold predictions for the manuscript
 
-> **Frozen Foundation Models with Simple Fusion for Paired Mammography–Ultrasound BI-RADS Triage:
-> Modality Complementarity, Confounding and External Validity** (under review).
+> **Frozen Foundation-Model Features for Paired Mammography–Ultrasound BI-RADS Categories:
+> Modality Complementarity, Shortcuts and External Validity** (under review).
 
 Every number in the paper can be recomputed on a laptop from the files in this repository
 ([Quick start](#quick-start), ~4 min on CPU). No images are redistributed.
@@ -27,7 +27,7 @@ Every number in the paper can be recomputed on a laptop from the files in this r
 - **Result.** Macro AUROC **0.852** (95% CI 0.810–0.888), positive-class AUROC **0.921** — +0.15 over fine-tuned
   CNN fusion and over end-to-end MDL-IIA-style attention fusion, and +0.06 over the best single modality. Adapting the same two
   encoders with LoRA on the same folds gives 0.749 (−0.103 vs. FM-Stack, Holm-adjusted p = 0.002); LoRA in every
-  encoder layer (seed 0) gives 0.731 vs. 0.834 for FM-Stack on that seed (`notebooks/bcmid_lora_full.ipynb`).
+  encoder layer (seeds 0 and 1) gives 0.740, 0.111 below FM-Stack (`notebooks/bcmid_lora_full.ipynb`).
 - **Honest reporting.** Late vs. early fusion is *not* significantly different; an acquisition-year confounder,
   external per-modality validation, Grad-CAM shortcut cues and all negative ablations are reported.
 
@@ -60,7 +60,9 @@ shows it: the own-class weight is on US for routine/indeterminate (0.67/0.66) an
 
 **Confounding.** Examination year alone predicts the label with AUROC 0.649. In the homogeneous subset
 (scanner A, acquired ≤ 2020, n = 270) FM-Stack reaches 0.797 (0.740–0.848) vs. 0.646 for CNN fusion — the ranking
-holds, but FM-Stack is no longer significantly better than US only or early fusion there.
+holds, but FM-Stack is no longer significantly better than US only or early fusion there. When every model is
+**retrained** inside this subset (v1.2.0), FM-Stack falls to 0.722 and early fusion reaches 0.737, so the
+full-cohort values should be read as an upper bound (see [Revision analyses](#revision-analyses-v120)).
 
 **Image-count cue.** Positive cases were imaged unilaterally (no positive case has four MG images), and image
 counts alone reach macro AUROC 0.743. Within the two-MG-image stratum FM-Stack still reaches 0.850, but its
@@ -90,6 +92,54 @@ lesion, but radiopaque skin and scar markers can also attract the MG model (a po
 The models are trained with case-level labels only and do not localise lesions.
 
 ![Grad-CAM](results/figures/fig8_gradcam.png)
+
+## Revision analyses (v1.2.0)
+
+Added after an internal review of the manuscript. Code in `src/revision/`, outputs in `results/revision/`.
+Every model is retrained inside each subset with the full nested protocol (not re-evaluated on a subset).
+
+| Analysis | Stack | Early fusion | US | MG |
+|---|---|---|---|---|
+| Full cohort | 0.852 | 0.834 | 0.789 | 0.746 |
+| De-confounded subset, retrained (system A, ≤ 2020, n = 270) | 0.722 | 0.737 | 0.711 | 0.618 |
+| Without BI-RADS 6, retrained | 0.848 | | | |
+| Count-invariant MG and US (mean pooling only) | 0.801 | | | |
+| US overlays removed (crop, callipers, text, inpainting) | 0.823 | | 0.742 | |
+| US encoder replaced by USFM | 0.818 | | 0.727 | |
+| Tuned LoRA-Stack (rank and learning rate chosen on inner validation) | 0.818 | | 0.785 | 0.729 |
+| Full-depth LoRA fusion (seeds 0 and 1) | 0.740 | | | |
+
+Other additions are the Nadeau–Bengio corrected repeated-CV t-test, minimum detectable differences,
+meta-learner input transforms (log, clr, log-odds), small-batch label-free alignment for the external sets,
+keyword parsing of the BCMID reports (indication, density, modality behind BI-RADS 3) and a visual check of all
+951 MG crops. All numbers quoted in the paper are in `results/revision/numbers.json`.
+
+**GPU steps (Kaggle T4).**
+
+| Notebook | Output | Used by |
+|---|---|---|
+| `notebooks/bcmid_us_clean.ipynb` | cleaned US tokens, USFM tokens, overlay statistics | `c_usclean.py`, `c_fov.py` |
+| `notebooks/bcmid_lora_grid_A.ipynb`, `bcmid_lora_grid_B.ipynb` | LoRA rank × learning-rate grid | `c_lora.py` |
+| `notebooks/bcmid_lora_full_s12.ipynb` (resume: `bcmid_lora_full_s2_resume.ipynb`) | full-depth LoRA, seeds 1 and 2 | `c_lora.py` |
+| `notebooks/bcmid_reports.ipynb` | report text, MG preprocessing check | `c_reports.py`, `c_mgcheck.py` |
+
+Seed 2 of full-depth LoRA finished two of five folds within the GPU quota. Its predictions are kept in
+`results/oof/per_seed/lora_full_preds.csv` but are not pooled. The pooled `results/oof/lora_full_fusion.csv`
+uses seeds 0 and 1.
+
+**Running.** Put the Kaggle result zips in `kaggle_outputs/` (or set `BCMID_KAGGLE`). `BCMID_WORK` must hold
+`tok/` and `ext/` from steps 1 and the external notebooks, and `cache5/` from step 3.
+
+```bash
+cd src/revision
+python r01_repro.py            # reproduces 0.852 and 0.746 with the revision core
+python r02_subsets.py          # retraining inside subsets
+python r03_stats.py            # Nadeau–Bengio, MDD, seed spread, LoRA-Stack
+python r04_subsets_summary.py
+python r05_external.py         # small-batch and class-mix alignment
+python c_usclean.py; python c_fov.py; python c_lora.py; python c_reports.py; python c_mgcheck.py; python ablations.py
+python claims.py               # -> results/revision/numbers.json
+```
 
 ## Quick start
 
@@ -149,12 +199,14 @@ src/
   features/   frozen-encoder embedding extraction (GPU)
   models/     base learners, FM-Stack meta-learner, early-fusion / MLP / CNN baselines, ablations
   analysis/   OOF collection, statistics (bootstrap, Holm, DeLong), external validation
+  revision/   retrained subsets, overlay removal, USFM, LoRA grid, reports (v1.2.0)
   figures/    Figures 1–8 and S1–S4, Grad-CAM
 notebooks/    Kaggle notebooks for the GPU steps
 results/
   oof/        per-case out-of-fold probabilities of every model
   tables/     all tables reported in the paper
   figures/    all figures
+  revision/   numbers.json, report summary, small Kaggle outputs (v1.2.0)
 CLAIM_2024_checklist.md       reporting checklist
 ```
 
@@ -170,14 +222,14 @@ CLAIM_2024_checklist.md       reporting checklist
 
 ## Citation
 
-If you use this code, please cite the software release archived on Zenodo (v1.1.0: [10.5281/zenodo.24814211](https://doi.org/10.5281/zenodo.24814211); all versions: [10.5281/zenodo.24680668](https://doi.org/10.5281/zenodo.24680668)) and, once published, the paper:
+If you use this code, please cite the software release archived on Zenodo (all versions: [10.5281/zenodo.24680668](https://doi.org/10.5281/zenodo.24680668); v1.1.0: [10.5281/zenodo.24814211](https://doi.org/10.5281/zenodo.24814211)) and, once published, the paper:
 
 ```bibtex
 @software{musaev_fmstack_2026,
   author    = {Musaev, Musabek},
   title     = {FM-Stack: Frozen Foundation Models for Paired Mammography + Ultrasound BI-RADS Triage},
   year      = {2026},
-  version   = {1.1.0},
+  version   = {1.2.0},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.24814211},
   url       = {https://github.com/Muso98/bcmid-fmstack}
